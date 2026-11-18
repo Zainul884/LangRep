@@ -36,3 +36,10 @@ def test_long_overdue_card():
     result = schedule_next_review(card, GOOD, TODAY)
     assert result["current_gap"] == 38
     assert result["due_date"] == "2026-12-26"
+
+def test_interval_ceiling():
+    card = new_card()
+    for _ in range(20):
+        card = schedule_next_review(card, GOOD, TODAY)
+        assert card["current_gap"] <= MAX_GAP_DAYS
+    assert card["current_gap"] == MAX_GAP_DAYS
