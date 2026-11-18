@@ -29,3 +29,10 @@ def test_repeated_failures():
         assert card["current_gap"] == 1
         difficulties.append(card["card_difficulty"])
     assert difficulties == [2, 4, 6]
+
+def test_long_overdue_card():
+    # This card was due on Oct 1 but is only being reviewed on Nov 18
+    card = {"current_gap": 15, "card_difficulty": 0, "due_date": "2026-10-01"}
+    result = schedule_next_review(card, GOOD, TODAY)
+    assert result["current_gap"] == 38
+    assert result["due_date"] == "2026-12-26"
