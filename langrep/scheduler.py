@@ -1,0 +1,12 @@
+from datetime import date, timedelta
+
+STARTING_MULTIPLIER = 2.5
+MINIMUM_MULTIPLIER = 1.3
+MAX_GAP_DAYS = 180
+HARD_MULTIPLIER = 1.2
+EASY_BONUS = 1.3
+
+AGAIN = 1
+HARD = 2
+GOOD = 3
+EASY = 4
