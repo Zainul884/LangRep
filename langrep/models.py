@@ -1,0 +1,46 @@
+import os
+import sqlite3
+
+DATABASE = os.path.join(os.path.dirname(__file__), "langrep.db")
+
+
+def get_connection(db_path=DATABASE):
+    "Opens connection with LangRep database"
+    connection = sqlite3.connect(db_path)
+    connection.row_factory = sqlite3.Row
+    # SQLite doesn't check the links between the tables unless this is turned on
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def create_tables(db_path=DATABASE):
+    "Creates the decks, cards, and reviews tables if they don't exist yet"
+    connection = get_connection(db_path)
+    connection.executescript("""
+        CREATE TABLE IF NOT EXISTS decks (
+            deck_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            deck_name   TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS cards (
+            card_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            deck_id           INTEGER NOT NULL REFERENCES decks(deck_id) ON DELETE CASCADE,
+            word              TEXT NOT NULL,
+            translation       TEXT NOT NULL,
+            word_type         TEXT,
+            example_sentence  TEXT,
+            theme             TEXT,
+            due_date          TEXT NOT NULL,
+            current_gap       INTEGER NOT NULL DEFAULT 0,
+            card_difficulty   INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS reviews (
+            review_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            card_id             INTEGER NOT NULL REFERENCES cards(card_id) ON DELETE CASCADE,
+            when_card_reviewed  TEXT NOT NULL,
+            grade_given         INTEGER NOT NULL CHECK (grade_given BETWEEN 1 AND 4)
+        );
+    """)
+    connection.commit()
+    connection.close()
