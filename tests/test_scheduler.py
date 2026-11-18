@@ -20,3 +20,12 @@ def test_new_card_easy():
     result = schedule_next_review(new_card(), EASY, TODAY)
     assert result["current_gap"] == 4
     assert result["card_difficulty"] == -1
+
+def test_repeated_failures():
+    card = new_card()
+    difficulties = []
+    for _ in range(3):
+        card = schedule_next_review(card, AGAIN, TODAY)
+        assert card["current_gap"] == 1
+        difficulties.append(card["card_difficulty"])
+    assert difficulties == [2, 4, 6]
