@@ -43,3 +43,7 @@ def test_interval_ceiling():
         card = schedule_next_review(card, GOOD, TODAY)
         assert card["current_gap"] <= MAX_GAP_DAYS
     assert card["current_gap"] == MAX_GAP_DAYS
+
+def test_wrong_grade():
+    with pytest.raises(ValueError):
+        schedule_next_review(new_card(), 5, TODAY)
