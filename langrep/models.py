@@ -64,3 +64,10 @@ def remove_deck(deck_id, db_path=DATABASE):
     connection.execute("DELETE FROM decks WHERE deck_id = ?", (deck_id,))
     connection.commit()
     connection.close()
+
+class Deck:
+    "Deck of cards for one language"
+    def __init__(self, deck_id, deck_name, db_path=DATABASE):
+        self.deck_id = deck_id
+        self.deck_name = deck_name
+        self.db_path = db_path
