@@ -56,3 +56,11 @@ def create_deck(deck_name, db_path=DATABASE):
     deck_id = cursor.lastrowid
     connection.close()
     return deck_id
+
+
+def remove_deck(deck_id, db_path=DATABASE):
+    "Deletes a deck, along with all of its cards and reviews"
+    connection = get_connection(db_path)
+    connection.execute("DELETE FROM decks WHERE deck_id = ?", (deck_id,))
+    connection.commit()
+    connection.close()
