@@ -71,3 +71,10 @@ class Deck:
         self.deck_id = deck_id
         self.deck_name = deck_name
         self.db_path = db_path
+
+def get_all_decks(db_path=DATABASE):
+    "Returns every deck, sorted by the name"
+    connection = get_connection(db_path)
+    rows = connection.execute("SELECT * FROM decks ORDER BY deck_name").fetchall()
+    connection.close()
+    return [Deck(row["deck_id"], row["deck_name"], db_path) for row in rows]
