@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from datetime import date
 
 DATABASE = os.path.join(os.path.dirname(__file__), "langrep.db")
 
@@ -71,6 +72,25 @@ class Deck:
         self.deck_id = deck_id
         self.deck_name = deck_name
         self.db_path = db_path
+
+    def add_card(self, word, translation, word_type=None, example_sentence=None, theme=None, today=None):
+        "Adds a new card to this deck and returns its card_id"
+        # Word and translation are required, but the other details are optional
+        if not word or not word.strip() or not translation or not translation.strip():
+            raise ValueError("word and translation can't be empty")
+        if today is None:
+            today = date.today()
+        connection = get_connection(self.db_path)
+        cursor = connection.execute(
+            """INSERT INTO cards (deck_id, word, translation, word_type, example_sentence, theme, due_date)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (self.deck_id, word.strip(), translation.strip(),
+             word_type or None, example_sentence or None, theme or None, today.isoformat()),
+        )
+        connection.commit()
+        card_id = cursor.lastrowid
+        connection.close()
+        return card_id
 
 def get_all_decks(db_path=DATABASE):
     "Returns every deck, sorted by the name"
