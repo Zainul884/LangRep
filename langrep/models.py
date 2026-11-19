@@ -44,3 +44,15 @@ def create_tables(db_path=DATABASE):
     """)
     connection.commit()
     connection.close()
+
+def create_deck(deck_name, db_path=DATABASE):
+    "Creates a new deck and returns its deck_id"
+    # The deck name is required so an empty name is not allowed
+    if not deck_name or not deck_name.strip():
+        raise ValueError("deck name can't be empty")
+    connection = get_connection(db_path)
+    cursor = connection.execute("INSERT INTO decks (deck_name) VALUES (?)", (deck_name.strip(),))
+    connection.commit()
+    deck_id = cursor.lastrowid
+    connection.close()
+    return deck_id
