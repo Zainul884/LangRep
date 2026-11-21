@@ -66,6 +66,23 @@ def remove_deck(deck_id, db_path=DATABASE):
     connection.commit()
     connection.close()
 
+class Card:
+    "One vocabulary card"
+
+    def __init__(self, card_id, deck_id, word, translation, word_type, example_sentence, theme,
+                 due_date, current_gap, card_difficulty, db_path=DATABASE):
+        self.card_id = card_id
+        self.deck_id = deck_id
+        self.word = word
+        self.translation = translation
+        self.word_type = word_type
+        self.example_sentence = example_sentence
+        self.theme = theme
+        self.due_date = due_date
+        self.current_gap = current_gap
+        self.card_difficulty = card_difficulty
+        self.db_path = db_path
+
 class Deck:
     "Deck of cards for one language"
     def __init__(self, deck_id, deck_name, db_path=DATABASE):
@@ -91,6 +108,34 @@ class Deck:
         card_id = cursor.lastrowid
         connection.close()
         return card_id
+    
+    def remove_card(self, card_id):
+        "Deletes a card from this deck, along with its reviews"
+        connection = get_connection(self.db_path)
+        # Checking the deck_id too means a card can only be removed from the deck it belongs to
+        connection.execute("DELETE FROM cards WHERE card_id = ? AND deck_id = ?", (card_id, self.deck_id))
+        connection.commit()
+        connection.close()
+    def get_due_cards(self, today=None):
+        "Returns every card in this deck that is due today, including overdue ones"
+        if today is None:
+            today = date.today()
+        connection = get_connection(self.db_path)
+        rows = connection.execute(
+            "SELECT * FROM cards WHERE deck_id = ? AND due_date <= ? ORDER BY due_date",
+            (self.deck_id, today.isoformat()),
+        ).fetchall()
+        connection.close()
+        return [Card(**dict(row), db_path=self.db_path) for row in rows]
+
+    def get_cards_by_word_type(self, word_type, today=None):
+        "Returns the due cards in this deck that have the chosen word type"
+        return [card for card in self.get_due_cards(today) if card.word_type == word_type]
+
+    def get_cards_by_theme(self, theme, today=None):
+        "Returns the due cards in this deck that have the chosen theme"
+        return [card for card in self.get_due_cards(today) if card.theme == theme]
+    
 
 def get_all_decks(db_path=DATABASE):
     "Returns every deck, sorted by the name"
@@ -98,3 +143,5 @@ def get_all_decks(db_path=DATABASE):
     rows = connection.execute("SELECT * FROM decks ORDER BY deck_name").fetchall()
     connection.close()
     return [Deck(row["deck_id"], row["deck_name"], db_path) for row in rows]
+
+
