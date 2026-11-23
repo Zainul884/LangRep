@@ -2,6 +2,8 @@ import os
 import sqlite3
 from datetime import date
 
+from langrep.scheduler import schedule_next_review
+
 DATABASE = os.path.join(os.path.dirname(__file__), "langrep.db")
 
 
@@ -145,3 +147,27 @@ def get_all_decks(db_path=DATABASE):
     return [Deck(row["deck_id"], row["deck_name"], db_path) for row in rows]
 
 
+def save_review(card, grade, today=None):
+    "Will saves the learner's grade for a card and moves the card to its next due date"
+    if today is None:
+        today = date.today()
+    result = schedule_next_review(
+        {"current_gap": card.current_gap, "card_difficulty": card.card_difficulty}, grade, today
+    )
+    connection = get_connection(card.db_path)
+    connection.execute(
+        "INSERT INTO reviews (card_id, when_card_reviewed, grade_given) VALUES (?, ?, ?)",
+        (card.card_id, today.isoformat(), grade),
+    )
+    connection.execute(
+        "UPDATE cards SET due_date = ?, current_gap = ?, card_difficulty = ? WHERE card_id = ?",
+        (result["due_date"], result["current_gap"], result["card_difficulty"], card.card_id),
+    )
+    # The review and the card update are saved together so one can't happen without the other
+    connection.commit()
+    connection.close()
+
+    card.due_date = result["due_date"]
+    card.current_gap = result["current_gap"]
+    card.card_difficulty = result["card_difficulty"]
+    return result
