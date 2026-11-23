@@ -85,6 +85,24 @@ class Card:
         self.card_difficulty = card_difficulty
         self.db_path = db_path
 
+    def edit(self, word, translation, word_type=None, example_sentence=None, theme=None):
+        "Changes the details of this card without changing when it is due"
+        if not word or not word.strip() or not translation or not translation.strip():
+            raise ValueError("word and translation can't be empty")
+        self.word = word.strip()
+        self.translation = translation.strip()
+        self.word_type = word_type or None
+        self.example_sentence = example_sentence or None
+        self.theme = theme or None
+        connection = get_connection(self.db_path)
+        connection.execute(
+            """UPDATE cards SET word = ?, translation = ?, word_type = ?, example_sentence = ?, theme = ?
+               WHERE card_id = ?""",
+            (self.word, self.translation, self.word_type, self.example_sentence, self.theme, self.card_id),
+        )
+        connection.commit()
+        connection.close()
+
 class Deck:
     "Deck of cards for one language"
     def __init__(self, deck_id, deck_name, db_path=DATABASE):
@@ -137,6 +155,46 @@ class Deck:
     def get_cards_by_theme(self, theme, today=None):
         "Returns the due cards in this deck that have the chosen theme"
         return [card for card in self.get_due_cards(today) if card.theme == theme]
+
+    def get_accuracy(self):
+        "Returns the overall accuracy and the accuracy for each day, or None if there are no reviews yet"
+        connection = get_connection(self.db_path)
+        # A review counts as correct for any grade except Again
+        rows = connection.execute(
+            """SELECT reviews.when_card_reviewed AS day,
+                      COUNT(*) AS total,
+                      SUM(CASE WHEN reviews.grade_given > 1 THEN 1 ELSE 0 END) AS correct
+               FROM reviews JOIN cards ON reviews.card_id = cards.card_id
+               WHERE cards.deck_id = ?
+               GROUP BY reviews.when_card_reviewed
+               ORDER BY reviews.when_card_reviewed""",
+            (self.deck_id,),
+        ).fetchall()
+        connection.close()
+        if not rows:
+            return None
+        total = sum(row["total"] for row in rows)
+        correct = sum(row["correct"] for row in rows)
+        return {
+            "overall": round(100 * correct / total),
+            "by_day": [(row["day"], round(100 * row["correct"] / row["total"])) for row in rows],
+        }
+
+    def get_weakest_word_types(self):
+        "Returns each word type with the percentage of reviews that were Again, weakest first"
+        connection = get_connection(self.db_path)
+        rows = connection.execute(
+            """SELECT cards.word_type AS word_type,
+                      COUNT(*) AS total,
+                      SUM(CASE WHEN reviews.grade_given = 1 THEN 1 ELSE 0 END) AS wrong
+               FROM reviews JOIN cards ON reviews.card_id = cards.card_id
+               WHERE cards.deck_id = ? AND cards.word_type IS NOT NULL
+               GROUP BY cards.word_type""",
+            (self.deck_id,),
+        ).fetchall()
+        connection.close()
+        results = [(row["word_type"], round(100 * row["wrong"] / row["total"])) for row in rows]
+        return sorted(results, key=lambda pair: pair[1], reverse=True)
     
 
 def get_all_decks(db_path=DATABASE):
