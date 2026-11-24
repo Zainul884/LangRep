@@ -81,3 +81,27 @@ input, select {
     gap: 4px;
     font-size: 14px;
 }
+
+.card-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.card-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+}
+
+.card-form .wide {
+    grid-column: 1 / 3;
+}
+
+.error {
+    padding: 8px 12px;
+    border: 1px solid #a33;
+    background: #fbeaea;
+    color: #a33;
+}

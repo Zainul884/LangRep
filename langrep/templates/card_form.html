@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{% if card %}Edit card{% else %}Add card{% endif %} ({{ deck.deck_name }})</h1>
+
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+
+<form method="post" class="card-form">
+    <label>Word *
+        <input name="word" placeholder="e.g. comer" required
+               value="{{ form.word or (card.word if card else '') }}">
+    </label>
+    <label>Translation *
+        <input name="translation" placeholder="e.g. to eat" required
+               value="{{ form.translation or (card.translation if card else '') }}">
+    </label>
+    <label>Word type
+        <select name="word_type">
+            <option value="">Select</option>
+            {% set current_type = form.word_type or (card.word_type if card else '') %}
+            {% for option in word_types %}
+            <option value="{{ option }}" {% if option == current_type %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Theme
+        <input name="theme" placeholder="e.g. food"
+               value="{{ form.theme or (card.theme if card and card.theme else '') }}">
+    </label>
+    <label class="wide">Example sentence
+        <input name="example_sentence" placeholder="e.g. Me gusta comer pizza."
+               value="{{ form.example_sentence or (card.example_sentence if card and card.example_sentence else '') }}">
+    </label>
+    <div class="wide">
+        <button type="submit">Save</button>
+        <a class="button" href="{{ url_for('due_today', deck_id=deck.deck_id) }}">Cancel</a>
+    </div>
+</form>
+<p><small>* required</small></p>
+{% endblock %}

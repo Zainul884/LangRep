@@ -237,3 +237,12 @@ def count_cards(deck_id, db_path=DATABASE):
     count = connection.execute("SELECT COUNT(*) FROM cards WHERE deck_id = ?", (deck_id,)).fetchone()[0]
     connection.close()
     return count
+
+def get_card(card_id, db_path=DATABASE):
+    "Returns the card with this card_id, or None if it doesn't exist"
+    connection = get_connection(db_path)
+    row = connection.execute("SELECT * FROM cards WHERE card_id = ?", (card_id,)).fetchone()
+    connection.close()
+    if row is None:
+        return None
+    return Card(**dict(row), db_path=db_path)

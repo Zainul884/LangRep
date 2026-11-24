@@ -1,10 +1,11 @@
 from flask import Flask, render_template, request, redirect, url_for, abort
 
-from langrep.models import create_tables, create_deck, remove_deck, get_all_decks, count_cards
+from langrep.models import create_tables, create_deck, remove_deck, get_all_decks, count_cards, get_card
 
 app = Flask(__name__)
 create_tables()
 
+WORD_TYPES = ["noun", "verb", "adjective", "adverb", "phrase", "other"]
 
 def find_deck(deck_id):
     "Returns the deck with this deck_id, or shows a 'not found' page if it doesn't exist"
@@ -72,15 +73,42 @@ def remove_card_page(deck_id, card_id):
     return redirect(url_for("due_today", deck_id=deck_id))
 
 
-@app.route("/decks/<int:deck_id>/cards/new")
+@app.route("/decks/<int:deck_id>/cards/new", methods=["GET", "POST"])
 def add_card_page(deck_id):
+    "Add card form: shows an empty form, then saves the new card"
     deck = find_deck(deck_id)
-    return f"Add card for {deck.deck_name}, coming soon"
+    error = None
+    if request.method == "POST":
+        try:
+            deck.add_card(request.form.get("word", ""), request.form.get("translation", ""),
+                          request.form.get("word_type"), request.form.get("example_sentence"),
+                          request.form.get("theme"))
+            return redirect(url_for("due_today", deck_id=deck_id))
+        except ValueError as problem:
+            error = str(problem)
+    return render_template("card_form.html", deck=deck, card=None, form=request.form,
+                           error=error, word_types=WORD_TYPES)
 
 
-@app.route("/decks/<int:deck_id>/cards/<int:card_id>/edit")
+@app.route("/decks/<int:deck_id>/cards/<int:card_id>/edit", methods=["GET", "POST"])
 def edit_card_page(deck_id, card_id):
-    return "Edit card, coming soon"
+    "Edit card form: shows the form filled in with the card's details, then saves the changes"
+    deck = find_deck(deck_id)
+    card = get_card(card_id)
+    # Stops a card from being edited through the wrong deck's address
+    if card is None or card.deck_id != deck_id:
+        abort(404)
+    error = None
+    if request.method == "POST":
+        try:
+            card.edit(request.form.get("word", ""), request.form.get("translation", ""),
+                      request.form.get("word_type"), request.form.get("example_sentence"),
+                      request.form.get("theme"))
+            return redirect(url_for("due_today", deck_id=deck_id))
+        except ValueError as problem:
+            error = str(problem)
+    return render_template("card_form.html", deck=deck, card=card, form=request.form,
+                           error=error, word_types=WORD_TYPES)
 
 
 @app.route("/decks/<int:deck_id>/review")
