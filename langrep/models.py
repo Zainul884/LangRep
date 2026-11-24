@@ -4,8 +4,8 @@ from datetime import date
 
 from langrep.scheduler import schedule_next_review
 
-DATABASE = os.path.join(os.path.dirname(__file__), "langrep.db")
-
+# Lets the tests use their own database instead of the real one
+DATABASE = os.environ.get("LANGREP_DB", os.path.join(os.path.dirname(__file__), "langrep.db"))
 
 def get_connection(db_path=DATABASE):
     "Opens connection with LangRep database"
