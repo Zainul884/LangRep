@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{{ deck.deck_name }} - Due today ({{ cards|length }})</h1>
+
+<form method="get" class="filters">
+    <label>Word type
+        <select name="word_type" onchange="this.form.submit()">
+            <option value="">All</option>
+            {% for option in word_types %}
+            <option value="{{ option }}" {% if option == chosen_word_type %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Theme
+        <select name="theme" onchange="this.form.submit()">
+            <option value="">All</option>
+            {% for option in themes %}
+            <option value="{{ option }}" {% if option == chosen_theme %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+        </select>
+    </label>
+</form>
+
+{% for card in cards %}
+<div class="row">
+    <div>
+        {{ card.word }}
+        {% if card.word_type %}<span class="badge">{{ card.word_type|upper }}</span>{% endif %}
+        {% if card.theme %}<small>{{ card.theme }}</small>{% endif %}
+    </div>
+    <div>
+        <a class="button" href="{{ url_for('edit_card_page', deck_id=deck.deck_id, card_id=card.card_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('remove_card_page', deck_id=deck.deck_id, card_id=card.card_id) }}"
+              style="display:inline" onsubmit="return confirm('Remove {{ card.word }}?')">
+            <button type="submit">Remove</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<p>Nothing due right now.</p>
+{% endfor %}
+
+<p>
+    {% if cards %}
+    <a class="button" href="{{ url_for('review', deck_id=deck.deck_id, word_type=chosen_word_type, theme=chosen_theme) }}">Start review</a>
+    {% endif %}
+    <a class="button" href="{{ url_for('add_card_page', deck_id=deck.deck_id) }}">+ Add card</a>
+</p>
+{% endblock %}
