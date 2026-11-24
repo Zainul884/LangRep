@@ -1,6 +1,10 @@
-from flask import Flask, render_template, request, redirect, url_for, abort
+import re
 
-from langrep.models import create_tables, create_deck, remove_deck, get_all_decks, count_cards, get_card
+from flask import Flask, render_template, request, redirect, url_for, abort
+from markupsafe import Markup, escape
+
+from langrep.models import create_tables, create_deck, remove_deck, get_all_decks, count_cards, get_card, save_review
+from langrep.scheduler import AGAIN, HARD, GOOD, EASY
 
 app = Flask(__name__)
 create_tables()
@@ -53,11 +57,7 @@ def due_today(deck_id):
     word_type = request.args.get("word_type", "")
     theme = request.args.get("theme", "")
 
-    cards = all_due
-    if word_type:
-        cards = deck.get_cards_by_word_type(word_type)
-    if theme:
-        cards = [card for card in cards if card.theme == theme]
+    cards = filtered_due_cards(deck, word_type, theme)
 
     # The dropdowns only offer word types and themes that today's cards actually have
     word_types = sorted({card.word_type for card in all_due if card.word_type})
@@ -113,11 +113,51 @@ def edit_card_page(deck_id, card_id):
 
 @app.route("/decks/<int:deck_id>/review")
 def review(deck_id):
+    "Review page: shows the next due card, then its answer and the four grade buttons"
     deck = find_deck(deck_id)
-    return f"Review for {deck.deck_name}, coming soon"
+    word_type = request.args.get("word_type", "")
+    theme = request.args.get("theme", "")
+    cards = filtered_due_cards(deck, word_type, theme)
+    return render_template("review.html", deck=deck, card=cards[0] if cards else None,
+                           cards_left=len(cards), show_answer=request.args.get("show_answer") == "1",
+                           word_type=word_type, theme=theme,
+                           grades=[(AGAIN, "Again"), (HARD, "Hard"), (GOOD, "Good"), (EASY, "Easy")])
+
+
+@app.route("/decks/<int:deck_id>/review/<int:card_id>", methods=["POST"])
+def grade_card(deck_id, card_id):
+    "Saves the grade for a card, then moves on to the next card"
+    card = get_card(card_id)
+    if card is None or card.deck_id != deck_id:
+        abort(404)
+    save_review(card, int(request.form["grade"]))
+    return redirect(url_for("review", deck_id=deck_id, word_type=request.form.get("word_type", ""),
+                            theme=request.form.get("theme", "")))
 
 
 @app.route("/decks/<int:deck_id>/analytics")
 def analytics(deck_id):
     deck = find_deck(deck_id)
     return f"Analytics for {deck.deck_name}, coming soon"
+
+def filtered_due_cards(deck, word_type, theme):
+    "Returns the deck's due cards, narrowed down by the chosen word type and theme"
+    cards = deck.get_due_cards()
+    if word_type:
+        cards = deck.get_cards_by_word_type(word_type)
+    if theme:
+        cards = [card for card in cards if card.theme == theme]
+    return cards
+
+
+@app.template_filter("highlight")
+def highlight(sentence, word):
+    "Puts a highlight around the learned word wherever it appears in the example sentence"
+    if not sentence or not word:
+        return sentence or ""
+    safe_sentence = str(escape(sentence))
+    safe_word = str(escape(word))
+    # The match ignores capital letters, so "Comer" at the start of a sentence will still get highlighted
+    highlighted = re.sub(re.escape(safe_word), lambda match: f"<mark>{match.group(0)}</mark>",
+                         safe_sentence, flags=re.IGNORECASE)
+    return Markup(highlighted)

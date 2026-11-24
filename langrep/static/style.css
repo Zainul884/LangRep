@@ -105,3 +105,49 @@ input, select {
     background: #fbeaea;
     color: #a33;
 }
+
+.review-card {
+    padding: 28px;
+    background: white;
+    border: 1px solid #333;
+    text-align: center;
+}
+
+.review-word {
+    font-size: 36px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.review-translation {
+    font-size: 22px;
+    margin: 12px 0;
+}
+
+.review-sentence {
+    font-style: italic;
+}
+
+mark {
+    background: #e0e0e0;
+    font-weight: bold;
+    padding: 0 3px;
+}
+
+.grade-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.grade-buttons button {
+    min-width: 90px;
+    padding: 10px;
+    font-size: 16px;
+}
+
+.center {
+    text-align: center;
+    margin-top: 20px;
+}

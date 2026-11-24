@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if card %}
+<h1>Review · {{ cards_left }} left</h1>
+
+<div class="review-card">
+    <div class="review-word">{{ card.word }}</div>
+    <div>
+        {% if card.word_type %}<span class="badge">{{ card.word_type|upper }}</span>{% endif %}
+        {% if card.theme %}<small>{{ card.theme }}</small>{% endif %}
+    </div>
+
+    {% if show_answer %}
+    <hr>
+    <div class="review-translation">{{ card.translation }}</div>
+    {% if card.example_sentence %}
+    <div class="review-sentence">"{{ card.example_sentence|highlight(card.word) }}"</div>
+    {% endif %}
+    {% endif %}
+</div>
+
+{% if show_answer %}
+<div class="grade-buttons">
+    {% for grade, label in grades %}
+    <form method="post" action="{{ url_for('grade_card', deck_id=deck.deck_id, card_id=card.card_id) }}">
+        <input type="hidden" name="grade" value="{{ grade }}">
+        <input type="hidden" name="word_type" value="{{ word_type }}">
+        <input type="hidden" name="theme" value="{{ theme }}">
+        <button type="submit">{{ label }}</button>
+    </form>
+    {% endfor %}
+</div>
+{% else %}
+<p class="center">
+    <a class="button" href="{{ url_for('review', deck_id=deck.deck_id, word_type=word_type, theme=theme, show_answer=1) }}">Show answer</a>
+</p>
+{% endif %}
+
+{% else %}
+<h1>All done!</h1>
+<p>There are no more cards to review right now.</p>
+<a class="button" href="{{ url_for('due_today', deck_id=deck.deck_id) }}">Back to Due today</a>
+{% endif %}
+{% endblock %}
