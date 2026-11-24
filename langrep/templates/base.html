@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LangRep</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <a class="logo" href="{{ url_for('decks') }}">LangRep</a>
+        <div class="links">
+            <a href="{{ url_for('decks') }}">Decks</a>
+            {% if deck %}
+                <a href="{{ url_for('due_today', deck_id=deck.deck_id) }}">Due today</a>
+                <a href="{{ url_for('analytics', deck_id=deck.deck_id) }}">Analytics</a>
+            {% endif %}
+        </div>
+    </nav>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

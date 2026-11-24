@@ -136,6 +136,7 @@ class Deck:
         connection.execute("DELETE FROM cards WHERE card_id = ? AND deck_id = ?", (card_id, self.deck_id))
         connection.commit()
         connection.close()
+
     def get_due_cards(self, today=None):
         "Returns every card in this deck that is due today, including overdue ones"
         if today is None:
@@ -229,3 +230,10 @@ def save_review(card, grade, today=None):
     card.current_gap = result["current_gap"]
     card.card_difficulty = result["card_difficulty"]
     return result
+
+def count_cards(deck_id, db_path=DATABASE):
+    "Returns how many cards a deck has"
+    connection = get_connection(db_path)
+    count = connection.execute("SELECT COUNT(*) FROM cards WHERE deck_id = ?", (deck_id,)).fetchone()[0]
+    connection.close()
+    return count

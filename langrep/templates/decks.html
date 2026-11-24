@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My Decks</h1>
+
+{% for item in deck_stats %}
+<div class="row">
+    <div>
+        <strong>{{ item.deck.deck_name }}</strong><br>
+        <small>
+            {{ item.card_count }} cards · {{ item.due_count }} due today ·
+            {% if item.accuracy is not none %}{{ item.accuracy }}% accuracy{% else %}no reviews yet{% endif %}
+        </small>
+    </div>
+    <div>
+        <a class="button" href="{{ url_for('due_today', deck_id=item.deck.deck_id) }}">Open</a>
+        <form method="post" action="{{ url_for('remove_deck_page', deck_id=item.deck.deck_id) }}" style="display:inline"
+              onsubmit="return confirm('Remove {{ item.deck.deck_name }}? All of its cards will be deleted.')">
+            <button type="submit">Remove</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<p>No decks yet. Make your first one below.</p>
+{% endfor %}
+
+<h2>New deck</h2>
+<form method="post" action="{{ url_for('create_deck_page') }}">
+    <input name="deck_name" placeholder="e.g. Spanish" required>
+    <button type="submit">Create deck</button>
+</form>
+{% endblock %}
