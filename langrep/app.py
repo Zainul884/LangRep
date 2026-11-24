@@ -137,8 +137,19 @@ def grade_card(deck_id, card_id):
 
 @app.route("/decks/<int:deck_id>/analytics")
 def analytics(deck_id):
+    "Analytics page: accuracy over time and the weakest word types"
     deck = find_deck(deck_id)
-    return f"Analytics for {deck.deck_name}, coming soon"
+    accuracy = deck.get_accuracy()
+    chart_points = []
+    if accuracy:
+        days = accuracy["by_day"]
+        # Will spread the days evenly across a 400 by 150 chart, with 100% at the top and 0% at the bottom
+        for position, (day, percent) in enumerate(days):
+            x = 200 if len(days) == 1 else 20 + position * 360 / (len(days) - 1)
+            y = 140 - percent * 1.3
+            chart_points.append((round(x), round(y), day, percent))
+    return render_template("analytics.html", deck=deck, accuracy=accuracy,
+                           chart_points=chart_points, weakest=deck.get_weakest_word_types())
 
 def filtered_due_cards(deck, word_type, theme):
     "Returns the deck's due cards, narrowed down by the chosen word type and theme"

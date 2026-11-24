@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Analytics ({{ deck.deck_name }})</h1>
+
+{% if accuracy %}
+<div class="analytics">
+    <div>
+        <h3>Accuracy over time</h3>
+        <p>Overall: <strong>{{ accuracy.overall }}%</strong></p>
+        <svg viewBox="0 0 400 150" class="chart">
+            <line x1="20" y1="140" x2="380" y2="140" stroke="#999"/>
+            <line x1="20" y1="10" x2="20" y2="140" stroke="#999"/>
+            <polyline fill="none" stroke="#222" stroke-width="2"
+                      points="{% for x, y, day, percent in chart_points %}{{ x }},{{ y }} {% endfor %}"/>
+            {% for x, y, day, percent in chart_points %}
+            <circle cx="{{ x }}" cy="{{ y }}" r="4" fill="#222">
+                <title>{{ day }}: {{ percent }}%</title>
+            </circle>
+            {% endfor %}
+        </svg>
+        <small>{{ chart_points[0][2] }} to {{ chart_points[-1][2] }}</small>
+    </div>
+
+    <div>
+        <h3>Weakest word types</h3>
+        {% for word_type, percent_wrong in weakest %}
+        <div class="bar-row">
+            <span class="bar-label">{{ word_type }}</span>
+            <div class="bar-track"><div class="bar" style="width: {{ percent_wrong }}%"></div></div>
+            <span class="bar-percent">{{ percent_wrong }}%</span>
+        </div>
+        {% else %}
+        <p><small>Add word types to your cards to see this.</small></p>
+        {% endfor %}
+        <p><small>% wrong (graded Again)</small></p>
+    </div>
+</div>
+{% else %}
+<p>No reviews yet. Review some cards first and your progress will show up here.</p>
+<a class="button" href="{{ url_for('due_today', deck_id=deck.deck_id) }}">Go to Due today</a>
+{% endif %}
+{% endblock %}

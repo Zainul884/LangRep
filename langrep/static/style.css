@@ -151,3 +151,43 @@ mark {
     text-align: center;
     margin-top: 20px;
 }
+
+.analytics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+}
+
+.chart {
+    width: 100%;
+    background: white;
+    border: 1px solid #ccc;
+}
+
+.bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.bar-label {
+    width: 80px;
+}
+
+.bar-track {
+    flex: 1;
+    height: 18px;
+    background: white;
+    border: 1px solid #ccc;
+}
+
+.bar {
+    height: 100%;
+    background: #bdbdbd;
+}
+
+.bar-percent {
+    width: 40px;
+    text-align: right;
+}
