@@ -118,12 +118,24 @@ class Deck:
         if today is None:
             today = date.today()
         connection = get_connection(self.db_path)
+        # The same word can have different meanings, so only a matching word and translation is counted as a duplicate
+        duplicate = connection.execute(
+            "SELECT 1 FROM cards WHERE deck_id = ? AND LOWER(word) = LOWER(?) AND LOWER(translation) = LOWER(?)",
+            (self.deck_id, word.strip(), translation.strip()),
+        ).fetchone()
+        if duplicate:
+            connection.close()
+            raise ValueError(f"{word.strip()} is already in this deck")
         cursor = connection.execute(
             """INSERT INTO cards (deck_id, word, translation, word_type, example_sentence, theme, due_date)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (self.deck_id, word.strip(), translation.strip(),
              word_type or None, example_sentence or None, theme or None, today.isoformat()),
         )
+        connection.commit()
+        card_id = cursor.lastrowid
+        connection.close()
+        return card_id
         connection.commit()
         card_id = cursor.lastrowid
         connection.close()
